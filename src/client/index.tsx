@@ -1,6 +1,7 @@
 // dsh-labnana — Client 端（TypeScript/JSX）
 // 设置卡片（官方 settingsScope + credentials 域 + i18n locale 席位）
 // 对话流内生图结果卡片（官方 tool.call.toolview keyed 槽）
+import { MODELS, ratiosFor, sizesFor } from "../models.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Modal, modalSelector } from "@deepseek-ai/dsh-client-ui-primitives";
 import officialCardCss from "./official/PluginCard.css";
@@ -68,21 +69,7 @@ const NS = "labnana";
 const LEGACY_SETTINGS_NS = "labnana";
 const CONFIG_FORM_NS = "dsh-labnana";
 const TEST_URL = "/api/dsh-labnana-settings/test";
-const MODELS = [
-  "gemini-3-pro-image",
-  "gemini-3.1-flash-image",
-  "gpt-image-2",
-  "gpt-image-2.5-flare",
-  "gpt-image-2.5-sunburst",
-  "wan2.7-image-pro",
-  "wan2.7-image",
-  "seedream-5-0-pro",
-];
-const SIZES = ["1K", "2K", "4K"];
-const sizesFor = (model: string) => model === "wan2.7-image" || model === "seedream-5-0-pro" ? SIZES.slice(0, 2) : SIZES;
-const RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"];
-const GPT_IMAGE_25_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
-const ratiosFor = (model: string) => model.startsWith("gpt-image-2.5-") ? GPT_IMAGE_25_RATIOS : RATIOS;
+const MODEL_IDS = Object.keys(MODELS);
 
 // 官方 locale 字典：ns × { zh, en }
 // Update release-notes.json for each release; locale chrome and the grouped template stay fixed.
@@ -692,7 +679,7 @@ function LabnanaSettingsCard(props: CardProps) {
               <div className="dshln-field">
                 <label className="dshln-label">{t("defaultModel")}</label>
                 <select aria-label={t("defaultModel")} className="dshln-input" value={model} disabled={saving || testing || !writable} onChange={(e) => { const nextModel = e.target.value; setModel(nextModel); if (!sizesFor(nextModel).includes(size)) setSize("2K"); if (!ratiosFor(nextModel).includes(ratio)) setRatio("1:1"); mark(); }}>
-                  {MODELS.map((m) => (
+                  {MODEL_IDS.map((m) => (
                     <option key={m} value={m}>{m === "gpt-image-2.5-flare" ? `${m} — ${t("modelFlare")}` : m === "gpt-image-2.5-sunburst" ? `${m} — ${t("modelSunburst")}` : m}</option>
                   ))}
                 </select>

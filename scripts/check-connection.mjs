@@ -10,7 +10,7 @@ ctx.provide("tools", { register(tool) { registeredTools.set(tool.name, tool); re
 let savedKey;
 ctx.provide("credentials", { resolve: async () => ({ value: savedKey }) });
 ctx.provide("webServer", { register(route) { routes.set(route.path, route.handler); return () => {}; } });
-const host = await ctx.plugin(plugin, {});
+const host = await ctx.plugin(plugin, { defaultModel: "wan2.7-image", defaultAspectRatio: "21:9" });
 await new Promise((resolve) => setImmediate(resolve));
 const handler = routes.get("/api/dsh-labnana-settings/test");
 assert.equal(typeof handler, "function");
@@ -73,7 +73,7 @@ try {
   const signal = new AbortController().signal;
   const estimate = registeredTools.get("labnana_estimate_credits");
   const references = Array.from({ length: 4 }, (_, i) => ({ url: `https://refs.example/${i}.png` }));
-  for (const [model, aspectRatio] of [["gpt-image-2.5-flare", "4:5"], ["gpt-image-2.5-sunburst", "5:4"]]) {
+  for (const [model, aspectRatio] of [["gpt-image-2.5-flare", "4:5"], ["gpt-image-2.5-sunburst", "5:4"], ["gpt-image-2.6", "4:5"]]) {
     for (const imageSize of ["1K", "2K", "4K"]) {
       const result = await estimate.execute({ prompt: "mock estimate", model, imageSize, aspectRatio, referenceImages: references }, { signal });
       assert.equal(result.credits, 7);
@@ -90,10 +90,33 @@ try {
   await assert.rejects(estimate.execute({ prompt: "mock estimate", model: "gpt-image-2.5-flare", aspectRatio: "1:4" }, { signal }), /不支持宽高比/);
   await assert.rejects(estimate.execute({ prompt: "mock estimate", model: "gpt-image-2.5-sunburst", referenceImages: [...references, { url: "https://refs.example/5.png" }] }, { signal }), /最多支持 4 张参考图/);
   assert.equal(apiRequests.length, requestCount, "invalid ratio/reference count must fail before an API request");
+  const seedreamRefs = Array.from({ length: 10 }, (_, i) => ({ url: `https://refs.example/${i}.png` }));
+  await assert.rejects(estimate.execute({ prompt: "mock", model: "gpt-image-2.6", imageSize: "4K", referenceImages: seedreamRefs }, { signal }), /最多支持 4 张参考图/);
+  await assert.rejects(estimate.execute({ prompt: "mock", model: "seedream-5-5", imageSize: "4K" }, { signal }), /不支持 4K/);
+  await assert.rejects(estimate.execute({ prompt: "mock", model: "seedream-5-5", referenceImages: [...seedreamRefs, seedreamRefs[0]] }, { signal }), /最多支持 10 张参考图/);
+  for (const model of ["wan2.7-image", "wan2.7-image-pro"]) {
+    await assert.rejects(estimate.execute({ prompt: "mock", model, aspectRatio: "21:9" }, { signal }), /不支持宽高比/);
+  }
+  assert.equal(apiRequests.length, requestCount, "unsupported parameters never reach Labnana");
+  await estimate.execute({ prompt: "mock inherited Wan default" }, { signal });
+  assert.deepEqual(apiRequests.at(-1).body.imageConfig, { imageSize: "2K", aspectRatio: "1:1" });
+  await estimate.execute({ prompt: "mock", model: "seedream-5-5", imageSize: "2K", aspectRatio: "8:1", referenceImages: seedreamRefs }, { signal });
+  assert.equal(apiRequests.at(-1).body.provider, "bytedance");
+  assert.equal(apiRequests.at(-1).body.referenceImages.length, 10);
+  for (const model of ["wan2.7-image", "wan2.7-image-pro"]) {
+    await estimate.execute({ prompt: "mock", model, aspectRatio: "3:4" }, { signal });
+    assert.equal(apiRequests.at(-1).body.imageConfig.aspectRatio, "3:4");
+    await estimate.execute({ prompt: "mock", model, aspectRatio: "auto" }, { signal });
+    assert.equal("aspectRatio" in apiRequests.at(-1).body.imageConfig, false);
+  }
   const legacy = await estimate.execute({ prompt: "legacy ratio", model: "gpt-image-2", imageSize: "2K", aspectRatio: "1:4" }, { signal });
   assert.equal(legacy.model, "gpt-image-2", "existing model ratios remain unchanged");
 
   const generate = registeredTools.get("labnana_generate_image");
+  const seedream = await generate.execute({ prompt: "mock", model: "seedream-5-5", imageSize: "1K", aspectRatio: "8:1", outputMode: "inline" }, { signal });
+  assert.equal(seedream.ok, true);
+  assert.equal(apiRequests.at(-1).path, "/openapi/v1/images/generation");
+  assert.equal(apiRequests.at(-1).body.model, "seedream-5-5");
   const generatedSunburst = await generate.execute({ prompt: "mock 2K", model: "gpt-image-2.5-sunburst", imageSize: "2K", aspectRatio: "5:4", referenceImages: references, outputMode: "inline" }, { signal });
   assert.equal(generatedSunburst.ok, true);
   assert.equal(generatedSunburst.images[0].data, "AQID");
@@ -109,16 +132,16 @@ try {
   assert.ok(apiRequests.some(({ path, body }) => path === "/openapi/v1/images/generation" && body.model === "gpt-image-2.5-sunburst" && body.provider === "openai" && body.referenceImages.length === 4), "Sunburst uses the OpenAI sync payload and accepts four references");
 
   const syncGenerationCount = apiRequests.filter(({ path }) => path === "/openapi/v1/images/generation").length;
-  const generated = await generate.execute({ prompt: "mock 4K", model: "gpt-image-2.5-flare", imageSize: "4K", aspectRatio: "16:9", outputMode: "inline", waitSeconds: 10 }, { signal });
+  const generated = await generate.execute({ prompt: "mock 4K", model: "gpt-image-2.6", imageSize: "4K", aspectRatio: "16:9", outputMode: "inline", waitSeconds: 10 }, { signal });
   assert.equal(generated.ok, true);
   assert.equal(generated.taskId, "mock-task");
   assert.equal(generated.images[0].data, Buffer.from([1, 2, 3]).toString("base64"));
   assert.match(generated.images[0].url, /^\/api\/dsh-labnana-images\//, "async inline result exposes a preview URL for the conversation card");
-  assert.ok(apiRequests.some(({ path, body }) => path === "/openapi/v1/images/generation/async" && body.model === "gpt-image-2.5-flare" && body.provider === "openai"), "4K generation uses the async endpoint");
+  assert.ok(apiRequests.some(({ path, body }) => path === "/openapi/v1/images/generation/async" && body.model === "gpt-image-2.6" && body.provider === "openai"), "4K generation uses the async endpoint");
   assert.ok(apiRequests.some(({ path }) => path === "/openapi/v1/images/generation/tasks/mock-task"), "async task is polled");
   assert.equal(apiRequests.filter(({ path }) => path === "/openapi/v1/images/generation").length, syncGenerationCount, "mock 4K check makes no synchronous generation request");
 
-  console.log("connection: credentials, GPT-Image-2.5 estimates/limits, sync/async generation, and inline image previews passed");
+  console.log("connection: credentials, model estimates/limits, sync/async generation, and inline image previews passed");
 } finally {
   globalThis.fetch = originalFetch;
   await host.dispose();
