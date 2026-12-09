@@ -6,5 +6,45 @@
       "zh": [{ "kind": "fixed", "title": "修复已知问题" }],
       "en": [{ "kind": "fixed", "title": "Fixed known issues." }]
     }
+  },
+  "0.4.0": {
+    "id": "0.4.0",
+    "version": "0.4.0",
+    "highlights": {
+      "zh": [
+        {
+          "kind": "migration",
+          "title": "本版支持 DSH 0.2.2-rc.5 和 0.2.3-alpha.4",
+          "description": "使用更早的 DSH 版本时，请先升级 DSH，再升级插件。"
+        },
+        {
+          "kind": "added",
+          "title": "新增 GPT-Image-2.6、Seedream 5.5 和 GPT-Image-2 Official",
+          "description": "Official 版支持选择画质，积分按请求实时估算；高画质或 4K 需要有效订阅。"
+        },
+        {
+          "kind": "fixed",
+          "title": "修正 Wan 2.7 的宽高比选项",
+          "description": "两款 Wan 2.7 只显示上游支持的五种比例。旧设置里的不兼容默认比例按 1:1 使用。"
+        }
+      ],
+      "en": [
+        {
+          "kind": "migration",
+          "title": "This release supports DSH 0.2.2-rc.5 and 0.2.3-alpha.4",
+          "description": "If you’re on an older DSH version, upgrade DSH before updating the plugin."
+        },
+        {
+          "kind": "added",
+          "title": "Added GPT-Image-2.6, Seedream 5.5, and GPT-Image-2 Official",
+          "description": "Choose the quality and get a live credit estimate for the Official model. High quality or 4K requires an active subscription."
+        },
+        {
+          "kind": "fixed",
+          "title": "Fixed Wan 2.7 aspect-ratio choices",
+          "description": "Both Wan 2.7 models show only the five supported ratios. An incompatible saved default is treated as 1:1."
+        }
+      ]
+    }
   }
 }

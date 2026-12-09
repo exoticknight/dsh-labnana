@@ -9,7 +9,7 @@
 
 DeepSeek Harness (dsh) 插件：在会话里直接生成图片 —— 集成 [Labnana](https://labnana.com) 图片生成 OpenAPI，文生图 / 图生图 / 精准编辑，生成结果直接在对话流显示，可一键保存到当前项目。
 
-支持模型：**NanoBanana Pro（gemini-3-pro-image）、gemini-3.1-flash-image、GPT-Image-2、GPT-Image-2.5（Flare 速度优先 / Sunburst 细节优先）、Wan2.7 Image/Pro、Seedream 5.0 Pro**（积分见[模型与积分](#模型与积分1k--2k--4k)）。
+支持模型：**NanoBanana Pro（gemini-3-pro-image）、gemini-3.1-flash-image、GPT-Image-2、GPT-Image-2 Official、GPT-Image-2.5（Flare 速度优先 / Sunburst 细节优先）、GPT-Image-2.6、Wan 2.7 Image / Pro、Seedream 5.0 Pro / 5.5**。费用与限制见[模型与积分](#模型与积分1k--2k--4k)。
 
 ---
 
@@ -109,13 +109,20 @@ labnana:
 | gemini-3-pro-image | google | 15 / 15 / 30 | 14 | ✅ |
 | gemini-3.1-flash-image | google | 10 / 10 / 20 | 14 | ✅ |
 | gpt-image-2 | openai | 4 / 6 / 10 | 4 | ✅ |
+| gpt-image-2-official | openai | 实时估算 | 4 | 需有效订阅 |
 | gpt-image-2.5-flare | openai | 实时估算 | 4 | ✅ |
 | gpt-image-2.5-sunburst | openai | 实时估算 | 4 | ✅ |
+| gpt-image-2.6 | openai | 4 / 6 / 10 | 4 | 需有效订阅 |
 | wan2.7-image-pro | alibaba | 6 / 8 / 12 | 9 | 仅文生图 |
 | wan2.7-image | alibaba | 4 / 6 / – | 9 | ❌ |
 | seedream-5-0-pro | bytedance | 6 / 15 / – | 10 | ❌ |
+| seedream-5-5 | bytedance | 6 / 15 / – | 10 | ❌ |
 
 GPT-Image-2.5 的 Flare 与 Sunburst 价格相同，支持 1K / 2K / 4K 和最多 4 张参考图；具体费用随请求变化，请先调用 `labnana_estimate_credits` 实时估算。支持比例：`1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9`；传 `auto` 可省略宽高比。
+
+GPT-Image-2 Official 的 `quality` 可选 `low`、`medium`（默认）、`high`。高画质或 4K 需要有效订阅；估价和生图请使用相同的画质、尺寸、比例和参考图。GPT-Image-2.6 使用普通 Labnana API Key，Cola 网关不支持该模型。
+
+两款 Wan 2.7 支持 `1:1、3:4、4:3、9:16、16:9`。旧设置中不兼容的默认比例按 `1:1` 使用。
 
 免费额度：gemini-3-pro-image 的 1K/2K 可通过注册/邀请/签到领取（FREE_USAGE），优先消耗、不扣积分；4K 始终扣积分。
 
@@ -167,8 +174,8 @@ npm run build      # esbuild：
 
 ### 工具定义（模型视角）
 
-- `labnana_generate_image`：`prompt`（必填）+ `model` / `imageSize` / `aspectRatio` / `referenceImages` / `outputMode` / `saveDir` / `async` / `waitSeconds`；返回 `{ ok, saved, images: [{url, path?, mimeType, size}], model, imageSize, aspectRatio, taskId? }`
-- `labnana_estimate_credits`：`prompt`（必填）+ `model` / `imageSize` / `aspectRatio` / `referenceImages`；返回 `{ ok, credits, canGenerate, requiresSubscription, warnings? }`
+- `labnana_generate_image`：`prompt`（必填）+ `model` / `imageSize` / `aspectRatio` / `quality`（仅 GPT-Image-2 Official）/ `referenceImages` / `outputMode` / `saveDir` / `async` / `waitSeconds`；返回 `{ ok, saved, images: [{url, path?, mimeType, size}], model, imageSize, aspectRatio, taskId? }`
+- `labnana_estimate_credits`：`prompt`（必填）+ `model` / `imageSize` / `aspectRatio` / `quality`（仅 GPT-Image-2 Official）/ `referenceImages`；返回 `{ ok, credits, canGenerate, requiresSubscription, quality?, warnings? }`
 - `labnana_get_subscription`：无参数；返回余额/免费额度/套餐
 - `labnana_get_task`：`taskId`（必填）；返回任务状态与图片 URL
 
