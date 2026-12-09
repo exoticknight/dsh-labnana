@@ -29,6 +29,11 @@ globalThis.fetch = async (url, init = {}) => {
     const request = { path: requestUrl.pathname, method: init.method ?? "GET", body: init.body ? JSON.parse(init.body) : undefined };
     apiRequests.push(request);
     if (request.path === "/openapi/v1/images/generation/estimate-credits") {
+      if (request.body.model === "gpt-image-2-official") {
+        const { quality, imageSize } = request.body.imageConfig;
+        const requiresSubscription = quality === "high" || imageSize === "4K";
+        return Response.json({ code: 0, data: { credits: 15, canGenerate: !requiresSubscription, requiresSubscription } });
+      }
       return Response.json({ code: 0, data: { credits: 7, canGenerate: true } });
     }
     if (request.path === "/openapi/v1/images/generation") {
@@ -113,6 +118,30 @@ try {
   assert.equal(legacy.model, "gpt-image-2", "existing model ratios remain unchanged");
 
   const generate = registeredTools.get("labnana_generate_image");
+  const official = { model: "gpt-image-2-official", prompt: "mock official", imageSize: "2K", aspectRatio: "auto", referenceImages: references };
+  const defaultQuote = await estimate.execute(official, { signal });
+  assert.equal(defaultQuote.quality, "medium");
+  assert.deepEqual(apiRequests.at(-1).body.imageConfig, { imageSize: "2K", quality: "medium" });
+  const highQuote = await estimate.execute({ ...official, quality: "high" }, { signal });
+  const highPayload = apiRequests.at(-1).body;
+  assert.equal(highPayload.provider, "openai");
+  assert.equal(highPayload.imageConfig.quality, "high");
+  assert.equal(highQuote.requiresSubscription, true);
+  assert.equal(highQuote.canGenerate, false);
+  assert.match(estimate.output.render({}, highQuote)[0].text, /quality=high.*active subscription required/);
+  const beforeInvalid = apiRequests.length;
+  await assert.rejects(estimate.execute({ ...official, quality: "max" }, { signal }), /quality/);
+  await assert.rejects(estimate.execute({ ...official, referenceImages: [...references, references[0]] }, { signal }), /最多支持 4 张参考图/);
+  assert.equal(apiRequests.length, beforeInvalid);
+  await generate.execute({ ...official, quality: "high", outputMode: "inline" }, { signal });
+  assert.equal(apiRequests.at(-1).path, "/openapi/v1/images/generation");
+  assert.deepEqual(apiRequests.at(-1).body, highPayload, "Official estimate and generation use the same quality and references");
+  await generate.execute({ ...official, imageSize: "4K", quality: "low", outputMode: "inline", waitSeconds: 10 }, { signal });
+  assert.ok(apiRequests.some(({ path, body }) => path === "/openapi/v1/images/generation/async" &&
+    body.model === official.model && body.imageConfig.quality === "low" && body.imageConfig.imageSize === "4K"));
+  await estimate.execute({ ...official, model: "gpt-image-2", quality: "high" }, { signal });
+  assert.equal("quality" in apiRequests.at(-1).body.imageConfig, false, "discounted models never send quality");
+
   const seedream = await generate.execute({ prompt: "mock", model: "seedream-5-5", imageSize: "1K", aspectRatio: "8:1", outputMode: "inline" }, { signal });
   assert.equal(seedream.ok, true);
   assert.equal(apiRequests.at(-1).path, "/openapi/v1/images/generation");

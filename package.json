@@ -52,8 +52,8 @@
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-settings": ">=0.1.2-rc.1 || >=0.1.7-alpha.2",
-    "@deepseek-ai/dsh-tools": ">=0.1.2-rc.1 || >=0.1.7-alpha.2"
+    "@deepseek-ai/dsh-settings": ">=0.1.2-rc.1 || >=0.1.7-alpha.2 || 0.2.0-rc.2 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": ">=0.1.2-rc.1 || >=0.1.7-alpha.2 || 0.2.0-rc.2 || 0.2.2-rc.5"
   },
   "dsh": {
     "bundle": {
@@ -74,16 +74,17 @@
     "compatibility": {
       "dsh": ">=0.1.2-rc.1 <0.3.0",
       "dshReleases": {
+        "0.2.2-rc.5": "compatible",
         "0.2.0-rc.2": "compatible",
         "0.1.7-rc.1": "compatible"
       }
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-settings": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "0.2.0-rc.2",
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
     "@types/node": "^24.13.3",
     "@types/react": "^18.3.31",
     "esbuild": "^0.28.2",

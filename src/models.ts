@@ -1,4 +1,5 @@
 export const ASPECT_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"];
+export const GPT_IMAGE_2_OFFICIAL = "gpt-image-2-official";
 
 interface ModelMeta {
   provider: "google" | "openai" | "alibaba" | "bytedance";
@@ -16,6 +17,7 @@ export const MODELS: Record<string, ModelMeta> = {
   "gemini-3-pro-image": { provider: "google", credits: { "1K": 15, "2K": 15, "4K": 30 }, maxRef: 14, sizes: ["1K", "2K", "4K"] },
   "gemini-3.1-flash-image": { provider: "google", credits: { "1K": 10, "2K": 10, "4K": 20 }, maxRef: 14, sizes: ["1K", "2K", "4K"] },
   "gpt-image-2": { provider: "openai", credits: { "1K": 4, "2K": 6, "4K": 10 }, maxRef: 4, sizes: ["1K", "2K", "4K"] },
+  [GPT_IMAGE_2_OFFICIAL]: { provider: "openai", credits: {}, maxRef: 4, sizes: ["1K", "2K", "4K"], aspectRatios: GPT_IMAGE_RATIOS },
   "gpt-image-2.5-flare": { provider: "openai", credits: {}, maxRef: 4, sizes: ["1K", "2K", "4K"], aspectRatios: GPT_IMAGE_RATIOS },
   "gpt-image-2.5-sunburst": { provider: "openai", credits: {}, maxRef: 4, sizes: ["1K", "2K", "4K"], aspectRatios: GPT_IMAGE_RATIOS },
   "gpt-image-2.6": { provider: "openai", credits: { "1K": 4, "2K": 6, "4K": 10 }, maxRef: 4, sizes: ["1K", "2K", "4K"], aspectRatios: GPT_IMAGE_RATIOS },

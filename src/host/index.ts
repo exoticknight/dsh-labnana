@@ -11,7 +11,7 @@ import z from "@deepseek-ai/schemastery";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { ASPECT_RATIOS, IMAGE_SIZES, MODELS, getModel, ratiosFor, effectiveDefaultRatio } from "../models.js";
+import { ASPECT_RATIOS, GPT_IMAGE_2_OFFICIAL, IMAGE_SIZES, MODELS, getModel, ratiosFor, effectiveDefaultRatio } from "../models.js";
 import { setTimeout as delay } from "node:timers/promises";
 
 //#region 常量
@@ -41,9 +41,17 @@ const IN_MEMORY_IMAGES = new Map<string, { data: string; mimeType: string; size:
 const MODEL_IDS = Object.keys(MODELS).join(" / ");
 const MODEL_RATIO_GUIDE = [
   `Wan 2.7: ${ratiosFor("wan2.7-image").join(", ")}`,
-  `GPT-Image-2.5 and 2.6: ${ratiosFor("gpt-image-2.6").join(", ")}`,
+  `GPT-Image-2 Official, 2.5 and 2.6: ${ratiosFor("gpt-image-2.6").join(", ")}`,
   `Seedream 5.5: ${ratiosFor("seedream-5-5").join(", ")}`,
 ].join(". ");
+
+const QUALITY_OPTIONS = ["low", "medium", "high"] as const;
+type ImageQuality = typeof QUALITY_OPTIONS[number];
+const OFFICIAL_QUALITY = {
+  type: "string",
+  enum: QUALITY_OPTIONS,
+  description: "GPT-Image-2 Official only. Default medium; high or 4K requires an active subscription. Estimate credits with the same quality before generating.",
+} as const;
 
 const ERROR_CODES: Record<number, string> = {
   21007: "API Key 无效（Invalid API Key）",
@@ -370,6 +378,7 @@ interface GenerateArgs {
   model?: string;
   imageSize?: string;
   aspectRatio?: string;
+  quality?: ImageQuality;
   referenceImages?: unknown[];
   outputMode?: string;
   saveDir?: string;
@@ -381,7 +390,7 @@ interface GeneratePayload {
   provider: string;
   model: string;
   prompt: string;
-  imageConfig: { imageSize: string; aspectRatio?: string };
+  imageConfig: { imageSize: string; aspectRatio?: string; quality?: ImageQuality };
   referenceImages?: RefImage[];
 }
 
@@ -407,6 +416,13 @@ function buildPayload(args: GenerateArgs, cfg: Partial<LabnanaSettings>): Genera
     imageConfig: { imageSize },
   };
   if (aspectRatio && aspectRatio !== "auto") payload.imageConfig.aspectRatio = aspectRatio;
+  if (model === GPT_IMAGE_2_OFFICIAL) {
+    const quality = args.quality ?? "medium";
+    if (!QUALITY_OPTIONS.includes(quality)) {
+      throw new Error(`labnana: GPT-Image-2 Official quality 必须为 ${QUALITY_OPTIONS.join(" / ")}`);
+    }
+    payload.imageConfig.quality = quality;
+  }
 
   const refs = Array.isArray(args.referenceImages) ? args.referenceImages : [];
   if (refs.length > 0) {
@@ -763,6 +779,7 @@ function apply(ctx: Context, config: unknown) {
               model: { type: "string", description: `Model id (default: gemini-3-pro-image). Options: ${MODEL_IDS}` },
               imageSize: { type: "string", description: "1K | 2K | 4K (default 2K; wan2.7-image and Seedream models do not support 4K)" },
               aspectRatio: { type: "string", description: `Model-specific ratios — ${MODEL_RATIO_GUIDE}. Use "auto" to omit the ratio.` },
+              quality: OFFICIAL_QUALITY,
               referenceImages: {
                 type: "array",
                 description: "Optional reference images for image-to-image / editing. Each item: { url } (remote https/gs URL + optional mimeType), { filePath } (local file), or { data, mimeType } (base64). Limits: Gemini 14, GPT-Image 4, Wan2.7 9, Seedream 10.",
@@ -871,6 +888,7 @@ function apply(ctx: Context, config: unknown) {
               model: { type: "string", description: `Model id (default: gemini-3-pro-image). Options: ${MODEL_IDS}` },
               imageSize: { type: "string", description: "1K | 2K | 4K (default 2K)." },
               aspectRatio: { type: "string", description: `Model-specific ratios — ${MODEL_RATIO_GUIDE}. Use "auto" to omit the ratio.` },
+              quality: OFFICIAL_QUALITY,
               referenceImages: {
                 type: "array",
                 description: "Optional references for an accurate estimate; each item accepts { url }, { filePath }, or { data, mimeType }. Limits: Gemini 14, GPT-Image 4, Wan2.7 9, Seedream 10.",
@@ -886,6 +904,7 @@ function apply(ctx: Context, config: unknown) {
                   model: { type: "string" },
                   imageSize: { type: "string" },
                   aspectRatio: { type: "string" },
+                  quality: { type: "string", enum: QUALITY_OPTIONS },
                   credits: { type: "number" },
                   canGenerate: { type: "boolean" },
                   requiresSubscription: { type: "boolean" },
@@ -895,7 +914,7 @@ function apply(ctx: Context, config: unknown) {
               render(args, value) {
                 return [{
                   type: "text",
-                  text: `Labnana estimate (${value.model ?? ""}, ${value.imageSize ?? ""}${value.aspectRatio ? `, ${value.aspectRatio}` : ""}): ${value.credits ?? "?"} credits${value.canGenerate ? "" : " (cannot generate)"}${value.warnings?.length ? `\nwarnings: ${value.warnings.join("; ")}` : ""}`,
+                  text: `Labnana estimate (${value.model ?? ""}, ${value.imageSize ?? ""}${value.aspectRatio ? `, ${value.aspectRatio}` : ""}${value.quality ? `, quality=${value.quality}` : ""}): ${value.credits ?? "?"} credits${value.canGenerate === false ? " (cannot generate)" : ""}${value.requiresSubscription ? " (active subscription required)" : ""}${value.warnings?.length ? `\nwarnings: ${value.warnings.join("; ")}` : ""}`,
                 }];
               },
             },
@@ -910,6 +929,7 @@ function apply(ctx: Context, config: unknown) {
                 imageSize: payload.imageConfig.imageSize,
                 aspectRatio: payload.imageConfig.aspectRatio ?? "",
               };
+              if (payload.imageConfig.quality) out.quality = payload.imageConfig.quality;
               if (typeof data?.credits === "number") out.credits = data.credits;
               if (typeof data?.canGenerate === "boolean") out.canGenerate = data.canGenerate;
               if (typeof data?.requiresSubscription === "boolean") out.requiresSubscription = data.requiresSubscription;
@@ -1248,6 +1268,7 @@ function apply(ctx: Context, config: unknown) {
           "- gemini-3-pro-image (NanoBanana Pro): 15/15/30, up to 14 reference images",
           "- gemini-3.1-flash-image: 10/10/20, up to 14 reference images",
           "- gpt-image-2: 4/6/10, up to 4 reference images",
+          "- gpt-image-2-official: up to 4 reference images. Quality low/medium/high (default medium); high or 4K needs an active subscription. Use labnana_estimate_credits with the same quality, size, ratio and references before generating; pricing is dynamic.",
           "- gpt-image-2.5-flare: speed-oriented, up to 4 reference images; same price as Sunburst, check labnana_estimate_credits for the live cost",
           "- gpt-image-2.5-sunburst: detail-oriented, up to 4 reference images; same price as Flare, check labnana_estimate_credits for the live cost",
           "- gpt-image-2.6: 4/6/10, up to 4 reference images; 4K requires an active subscription; standard API keys only (Cola unsupported)",
