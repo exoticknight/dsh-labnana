@@ -216,7 +216,7 @@ async function keyStateOf(ctx: Context, config: Partial<LabnanaSettings>): Promi
 function requireKey(key: string): string {
   if (!key || key.length === 0) {
     const err = new Error(
-      "labnana: API key 未配置。请在 设置 → 插件 → Labnana 卡片 填写 API Key（存于凭据域），或设置 LABNANA_API_KEY 环境变量（https://labnana.com/api-keys）"
+      "labnana: API Key 未配置。请在「插件 → 已安装 → dsh-labnana」填写 API Key，或设置 LABNANA_API_KEY 环境变量（https://labnana.com/api-keys）"
     ) as Error & { code: string };
     err.code = "21007";
     throw err;
@@ -764,6 +764,7 @@ function apply(ctx: Context, config: unknown) {
   //#endregion
 
   //#region 工具注册
+  // Only account/task queries are host-independent: estimates can read local references too.
   ctx.inject(["tools"], (sctx) => {
     sctx.effect(() => {
       const disposers: Array<() => void> = [];
@@ -944,6 +945,7 @@ function apply(ctx: Context, config: unknown) {
         sctx.tools.register(
           defineTool({
             name: "labnana_get_subscription",
+            host: "independent",
             description:
               "Get the Labnana account subscription: available credits (monthly / permanent / limited-time), free usage (FREE_USAGE) balances per model, plan name and expiry. Use before generating to confirm the account can afford it.",
             parameters: {},
@@ -1000,6 +1002,7 @@ function apply(ctx: Context, config: unknown) {
         sctx.tools.register(
           defineTool({
             name: "labnana_get_task",
+            host: "independent",
             description:
               "Query a Labnana async generation task by taskId (created by labnana_generate_image in async/4K mode, or after a timeout). Returns status (pending/generating/success/fail), public image URLs and failure message.",
             parameters: {
@@ -1282,8 +1285,8 @@ function apply(ctx: Context, config: unknown) {
           `- Model-specific aspect ratios: ${MODEL_RATIO_GUIDE}. Use auto to omit the ratio. When overriding the configured model, pass a supported imageSize and aspectRatio if the saved defaults are incompatible.`,
           "- Error codes: 21007 invalid key, 26004 insufficient credits, 29003 invalid parameters, 29998 rate limited (retry after 20-30s).",
           "- Generation is synchronous for 1K/2K; 4K or async=true runs as an async task (polled internally, max waitSeconds). If it times out, use labnana_get_task with the returned taskId.",
-          "- The API key is configured in Settings > Plugins > Labnana (stored in the credentials domain).",
-          "- By default images are NOT saved to disk (kept in memory only, zero disk writes); the tool result card shows a 'save to project' button. Users can enable 'save to disk' in Settings > Plugins > Labnana to persist every image automatically.",
+          "- Configure the API key in Plugins > Installed > dsh-labnana (stored in the credentials domain).",
+          "- Images stay in memory by default. Use 'Save to project' on the result card or enable 'Save to disk' on the plugin detail page to save every image automatically.",
           "",
           "WORKFLOWS — use these patterns, they map directly to one tool call:",
           "1. Text-to-image: call labnana_generate_image with just a descriptive prompt (model/size/ratio options). Result is displayed in the conversation card; use the card's 'save to project' button to persist it (or enable 'save to disk' in settings). Tell the user the card shows the image.",

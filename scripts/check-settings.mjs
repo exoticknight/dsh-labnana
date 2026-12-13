@@ -75,5 +75,5 @@ if (typeof settingsModule.SettingsProvider === "function") {
   console.log("settings: legacy provider import, updates, fallback and cleanup passed");
 } else {
   await checkSettingsForms();
-  console.log("settings: DSH 0.2 SettingsForms configuration, refresh and cleanup passed");
+  console.log("settings: DSH SettingsForms configuration, refresh and cleanup passed");
 }

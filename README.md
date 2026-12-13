@@ -15,6 +15,8 @@ DeepSeek Harness (dsh) 插件：在会话里直接生成图片 —— 集成 [La
 
 ## 快速开始
 
+升级插件前，请先核对 [DSH 兼容性说明](https://github.com/exoticknight/dsh-labnana/blob/main/docs/compatibility.md)。
+
 ```sh
 # 1. 安装插件（推荐 npm）
 dsh plugin --profile web add dsh-labnana
@@ -71,14 +73,15 @@ refs:
 ```
 
 ```yaml
-# ~/.dsh/settings.yaml —— settings 只携带对机密的引用
-labnana:
-  apiKeyEnv: LABNANA_API_KEY
-  saveToDisk: false            # 默认不保存图片；勾选后自动保存
-  defaultModel: gemini-3-pro-image
-  defaultImageSize: 2K
-  defaultAspectRatio: 1:1
-  outputDir: ""                # 留空 = 当前项目 labnana-images/
+# ~/.dsh/profiles/web/cordis.patch.yml —— 可选；已有同 id 条目时修改其 config
+- id: dsh-labnana
+  config:
+    apiKeyEnv: LABNANA_API_KEY
+    saveToDisk: false            # 默认不保存图片；勾选后自动保存
+    defaultModel: gemini-3-pro-image
+    defaultImageSize: 2K
+    defaultAspectRatio: 1:1
+    outputDir: ""                # 留空 = 当前项目 labnana-images/
 ```
 
 解析优先链：`apiKeyEnv` 引用（凭据域 > 进程环境）→ 默认引用 `LABNANA_API_KEY`（credentials > env）。
@@ -151,7 +154,7 @@ dsh-labnana/
 │       ├── entry.ts         # client bundle 入口（lazy-CJS factory 包装）
 │       └── index.tsx        # 设置卡片 + 对话图片卡片 + i18n 字典
 ├── scripts/build.mjs        # esbuild 构建脚本（host ESM + client factory bundle）
-├── lib/                     # 构建产物（git 忽略，发布走 package.json files 白名单）
+├── lib/                     # 构建产物（随源码提交，发布走 package.json files 白名单）
 ├── cordis.patch.yml         # dsh bundle patch（默认配置）
 └── tsconfig.json            # strict 模式
 ```

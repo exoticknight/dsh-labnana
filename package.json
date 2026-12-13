@@ -1,6 +1,6 @@
 {
   "name": "dsh-labnana",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Labnana image generation for DeepSeek Harness: text-to-image / image-to-image / precise editing with credits estimation, subscription balance and web settings UI.",
   "icon": "images/logo.webp",
   "type": "module",
@@ -52,8 +52,8 @@
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-settings": "0.2.2-rc.5 || 0.2.3-alpha.4",
-    "@deepseek-ai/dsh-tools": "0.2.2-rc.5 || 0.2.3-alpha.4"
+    "@deepseek-ai/dsh-settings": "0.3.0-alpha.1 || 0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-alpha.1 || 0.3.0-rc.1"
   },
   "dsh": {
     "bundle": {
@@ -72,18 +72,18 @@
       "platform": "web"
     },
     "compatibility": {
-      "dsh": "0.2.2-rc.5 || 0.2.3-alpha.4",
+      "dsh": "0.3.0-alpha.1 || 0.3.0-rc.1",
       "dshReleases": {
-        "0.2.3-alpha.4": "compatible",
-        "0.2.2-rc.5": "compatible"
+        "0.3.0-rc.1": "compatible",
+        "0.3.0-alpha.1": "compatible"
       }
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.1.0",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-settings": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
     "@types/node": "^24.13.3",
     "@types/react": "^18.3.31",
     "esbuild": "^0.28.2",

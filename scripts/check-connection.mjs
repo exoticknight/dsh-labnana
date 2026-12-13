@@ -15,6 +15,11 @@ await new Promise((resolve) => setImmediate(resolve));
 const handler = routes.get("/api/dsh-labnana-settings/test");
 assert.equal(typeof handler, "function");
 assert.deepEqual([...registeredTools.keys()].sort(), ["labnana_estimate_credits", "labnana_generate_image", "labnana_get_subscription", "labnana_get_task"]);
+assert.deepEqual(
+  [...registeredTools.values()].filter(tool => tool.host === "independent").map(tool => tool.name).sort(),
+  ["labnana_get_subscription", "labnana_get_task"],
+  "generation and estimates accept local files; only API queries are host-independent",
+);
 const originalFetch = globalThis.fetch;
 const requestedKeys = [];
 const apiRequests = [];
